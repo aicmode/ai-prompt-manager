@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AIで使うプロンプトを整理・検索できる、ブラウザ完結型のプロンプト管理ツールです。">
+  <meta name="theme-color" content="#080b17">
+  <title>AI Prompt Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="AI Prompt Manager ホーム">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span><strong>AI Prompt</strong><small>MANAGER</small></span>
+    </a>
+    <div class="header-actions">
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <button class="button button-ghost compact" id="importButton" type="button" title="JSONをインポート">
+        <span aria-hidden="true">↥</span><span class="action-label">インポート</span>
+      </button>
+      <button class="button button-ghost compact" id="exportButton" type="button" title="JSONをエクスポート">
+        <span aria-hidden="true">↧</span><span class="action-label">エクスポート</span>
+      </button>
+      <button class="button button-primary compact" id="openFormButton" type="button">
+        <span aria-hidden="true">＋</span><span>新規プロンプト</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="pageTitle">
+      <div>
+        <p class="eyebrow"><span></span> YOUR CREATIVE LIBRARY</p>
+        <h1 id="pageTitle">最高のプロンプトを、<br><span>すぐに見つける。</span></h1>
+        <p class="hero-copy">AIへの指示をひとつの場所に。整理・検索・再利用を、もっとスムーズに。</p>
+      </div>
+      <div class="stats glass" aria-label="登録状況">
+        <div><strong id="totalCount">0</strong><span>プロンプト</span></div>
+        <div class="stat-divider"></div>
+        <div><strong id="favoriteCount">0</strong><span>お気に入り</span></div>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="プロンプト一覧">
+      <div class="toolbar glass">
+        <label class="search-box" for="searchInput">
+          <span aria-hidden="true">⌕</span>
+          <input id="searchInput" type="search" placeholder="タイトル、内容、タグから検索..." autocomplete="off">
+          <kbd>⌘ K</kbd>
+        </label>
+        <div class="filter-row">
+          <label class="select-wrap">
+            <span class="sr-only">カテゴリ</span>
+            <select id="categoryFilter">
+              <option value="all">すべてのカテゴリ</option>
+              <option>開発</option><option>動画編集</option><option>マーケティング</option>
+              <option>SNS</option><option>ブログ</option><option>その他</option>
+            </select>
+          </label>
+          <label class="select-wrap">
+            <span class="sr-only">AI種類</span>
+            <select id="aiFilter">
+              <option value="all">すべてのAI</option>
+              <option>ChatGPT</option><option>Claude</option><option>Gemini</option>
+              <option>Codex</option><option>その他</option>
+            </select>
+          </label>
+          <label class="select-wrap">
+            <span class="sr-only">並び替え</span>
+            <select id="sortSelect" title="並び替え">
+              <option value="added">追加順</option>
+              <option value="title">タイトル順</option>
+              <option value="copyCount">コピー回数順</option>
+              <option value="lastUsed">最終使用日時順</option>
+              <option value="charCount">文字数順</option>
+            </select>
+          </label>
+          <button id="favoriteFilter" class="favorite-filter" type="button" aria-pressed="false">
+            <span aria-hidden="true">☆</span> お気に入り
+          </button>
+        </div>
+      </div>
+
+      <div class="list-heading">
+        <div><h2>プロンプト一覧</h2><span id="resultCount">0 件</span></div>
+        <button class="text-button" id="clearFiltersButton" type="button">フィルターをクリア</button>
+      </div>
+
+      <div id="promptGrid" class="prompt-grid" aria-live="polite"></div>
+      <div id="emptyState" class="empty-state glass" hidden>
+        <span aria-hidden="true">⌕</span>
+        <h3>プロンプトが見つかりません</h3>
+        <p>検索条件を変えるか、新しいプロンプトを追加してみましょう。</p>
+        <button class="button button-primary" type="button" id="emptyAddButton">＋ 新規プロンプト</button>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>✦</span> AI PROMPT MANAGER <small>— Stored locally in your browser</small></footer>
+
+  <dialog id="formDialog" class="modal">
+    <form id="promptForm" method="dialog" class="modal-card">
+      <div class="modal-header">
+        <div><p class="eyebrow">PROMPT EDITOR</p><h2 id="formTitle">新しいプロンプト</h2></div>
+        <button class="icon-button close-dialog" type="button" aria-label="閉じる">×</button>
+      </div>
+      <input id="promptId" type="hidden">
+      <div class="field-grid">
+        <label class="field full"><span>タイトル <b>*</b></span><input id="titleInput" required maxlength="80" placeholder="例：ブログ記事の構成を作成"></label>
+        <label class="field"><span>カテゴリ <b>*</b></span><select id="categoryInput" required><option value="">選択してください</option><option>開発</option><option>動画編集</option><option>マーケティング</option><option>SNS</option><option>ブログ</option><option>その他</option></select></label>
+        <label class="field"><span>AI種類 <b>*</b></span><select id="aiInput" required><option value="">選択してください</option><option>ChatGPT</option><option>Claude</option><option>Gemini</option><option>Codex</option><option>その他</option></select></label>
+        <label class="field full"><span>内容 <b>*</b></span><textarea id="contentInput" required rows="9" placeholder="AIに送るプロンプトを入力してください..."></textarea><span class="editor-count" id="editorCharCount" aria-live="polite">0文字</span></label>
+        <label class="field full"><span>タグ <small>（カンマ区切り）</small></span><input id="tagsInput" placeholder="例：ブログ, SEO, ライティング"></label>
+        <label class="favorite-field full"><input id="favoriteInput" type="checkbox"><span><i aria-hidden="true">★</i> お気に入りに登録する</span></label>
+      </div>
+      <div class="modal-actions">
+        <button class="button button-ghost close-dialog" type="button">キャンセル</button>
+        <button class="button button-primary" type="submit"><span aria-hidden="true">✓</span> 保存する</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog" class="modal">
+    <article class="modal-card detail-card">
+      <div class="modal-header">
+        <div id="detailMeta" class="detail-meta"></div>
+        <div class="detail-head-actions">
+          <button class="icon-button favorite-detail" id="detailFavoriteButton" type="button" aria-pressed="false" aria-label="お気に入りを切り替える">☆</button>
+          <button class="icon-button close-detail" type="button" aria-label="閉じる">×</button>
+        </div>
+      </div>
+      <h2 id="detailTitle"></h2>
+      <div id="detailTags" class="tags"></div>
+      <div id="detailStats" class="detail-stats"></div>
+      <div class="prompt-content"><pre id="detailContent"></pre></div>
+      <div class="modal-actions detail-actions">
+        <button class="button button-danger" id="deleteButton" type="button">削除</button>
+        <span></span>
+        <button class="button button-ghost" id="editButton" type="button">編集</button>
+        <button class="button button-primary" id="copyButton" type="button">⧉ コピー</button>
+      </div>
+    </article>
+  </dialog>
+
+  <dialog id="confirmDialog" class="confirm-dialog">
+    <div><span class="warning-icon" aria-hidden="true">!</span><h2>削除しますか？</h2><p>この操作は取り消せません。</p><div class="modal-actions"><button class="button button-ghost" id="cancelDelete" type="button">キャンセル</button><button class="button button-danger" id="confirmDelete" type="button">削除する</button></div></div>
+  </dialog>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script src="script.js"></script>
+</body>
+</html>
